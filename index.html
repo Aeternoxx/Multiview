@@ -9,7 +9,9 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="MultiView — les flux OBS de tes amis par-dessus ton jeu">
 <meta property="og:description" content="Connecte les flux WHEP de tes amis, détache-les en fenêtres flottantes épinglées, et joue sans perdre la souris ni le clavier.">
-<meta property="og:image" content="./assets/img/screenshot.png">
+<!-- URL absolue : un lecteur Open Graph ne résout pas un chemin relatif. -->
+<meta property="og:image" content="https://aeternoxx.github.io/Multiview/assets/img/multiview-live.png">
+<meta property="og:image:alt" content="Vue Live de MultiView : la grille des flux OBS en lecture.">
 <meta name="twitter:card" content="summary_large_image">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -40,10 +42,13 @@
 <!-- ── En-tête ─────────────────────────────────────────────────────── -->
 <header class="site-header" id="header">
   <div class="shell header-inner">
-    <a class="brand" href="#top" aria-label="MultiView, accueil">
+    <a class="brand" href="#top">
       <img class="brand-mark" src="./assets/img/icon.png" width="30" height="30" alt="">
       <span class="brand-name">MultiView</span>
       <span class="pill pill-ghost" id="chip-version">v1.3.3</span>
+      <!-- Le nom accessible suit le texte visible (la version change toute seule)
+           et garde la précision « accueil » pour un lecteur d'écran. -->
+      <span class="sr-only">— accueil</span>
     </a>
 
     <nav class="site-nav" id="site-nav" aria-label="Navigation principale">
@@ -111,6 +116,7 @@
         <li><strong id="fact-size">117 Mo</strong><span>installeur utilisateur, sans droits admin</span></li>
         <li><strong>WHEP / WebRTC</strong><span>flux OBS de tes amis, faible latence</span></li>
         <li><strong>MàJ intégrées</strong><span>téléchargées en arrière-plan, 1 clic</span></li>
+        <li><strong>Licence MIT</strong><span>code public, réutilisable librement</span></li>
       </ul>
     </div>
 
@@ -223,12 +229,42 @@
 <!-- ── Aperçu : capture réelle ─────────────────────────────────────── -->
 <section class="section" id="apercu" aria-labelledby="apercu-title">
   <div class="shell grid-2">
-    <figure class="shot reveal">
-      <button class="shot-btn" id="shot-open" aria-label="Agrandir la capture de l'application MultiView">
-        <img src="./assets/img/screenshot.png" width="956" height="1240" loading="lazy" decoding="async"
-             alt="Interface de MultiView : la bibliothèque de flux à gauche, la grille Live avec plusieurs flux OBS en lecture à droite.">
-      </button>
-      <figcaption>MultiView v1.3.3 — bibliothèque à gauche, grille <em>Live</em> à droite.</figcaption>
+    <figure class="shot reveal" id="shot">
+      <div class="shots" id="shots">
+        <div class="shots-track" id="shots-track">
+          <div class="shots-item">
+            <button class="shot-btn" type="button" aria-label="Agrandir la vue Live de MultiView">
+              <img src="./assets/img/multiview-live.png" width="1619" height="1327" loading="lazy" decoding="async"
+                   alt="Vue Live de MultiView : la grille des flux OBS en lecture, plusieurs vignettes côte à côte.">
+            </button>
+          </div>
+          <div class="shots-item">
+            <button class="shot-btn" type="button" aria-label="Agrandir la bibliothèque de flux de MultiView">
+              <img src="./assets/img/multiview-bibli.png" width="1619" height="1327" loading="lazy" decoding="async"
+                   alt="Bibliothèque de MultiView : la liste des flux enregistrés, leur disponibilité et les boutons de lancement.">
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sans JavaScript les deux captures restent empilées et lisibles :
+           la barre de contrôle n'apparaît que quand le carrousel est armé. -->
+      <div class="shots-bar" id="shots-bar">
+        <button class="shots-arrow" type="button" id="shots-prev" aria-label="Capture précédente">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <div class="shots-dots">
+          <button class="shot-dot is-on" type="button" aria-label="Voir la vue Live" aria-pressed="true"></button>
+          <button class="shot-dot" type="button" aria-label="Voir la bibliothèque de flux" aria-pressed="false"></button>
+        </div>
+        <p class="shots-count" id="shots-count">1 sur 2</p>
+        <button class="shots-arrow" type="button" id="shots-next" aria-label="Capture suivante">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+
+      <figcaption>Deux captures de MultiView : la grille <em>Live</em> puis la bibliothèque.
+        Clique sur l'image pour l'agrandir, <kbd>←</kbd> <kbd>→</kbd> pour changer de vue.</figcaption>
     </figure>
 
     <div class="reveal">
@@ -447,6 +483,7 @@
         <li><span>Taille</span><b id="kv-size">117 Mo · MultiView-1.3.3-setup.exe</b></li>
         <li><span>Côté amis</span><b>OBS + serveur WHEP (MediaMTX)</b></li>
         <li><span>Technique</span><b>Electron · React · TypeScript · WebRTC</b></li>
+        <li><span>Licence</span><b>MIT · code public, réutilisable</b></li>
       </ul>
       <div class="inline-actions">
         <a class="btn btn-primary" href="https://github.com/Aeternoxx/Multiview/releases/latest" target="_blank" rel="noopener">Dernière release</a>
@@ -504,10 +541,19 @@
         </div>
       </details>
       <details>
+        <summary>MultiView est-il open source ?</summary>
+        <div class="acc-body">
+          <p>Oui, sous <a href="https://github.com/Aeternoxx/Multiview/blob/main/LICENSE" target="_blank" rel="noopener">licence MIT</a> :
+          tu peux lire le code, le modifier, le redistribuer, y compris dans un projet commercial. Une seule condition —
+          garder l'avis de copyright et le texte de la licence avec les copies que tu distribues. L'installeur officiel
+          reste la voie la plus simple ; <code>npm run build:win</code> produit le tien.</p>
+        </div>
+      </details>
+      <details>
         <summary>Comment puis-je aider le projet ?</summary>
         <div class="acc-body">
           <p>Les retours sont les bienvenus : indique tes versions de MultiView et de Windows, les étapes de reproduction
-          et les journaux utiles, <strong>sans URL privée</strong>. Le code est public sur
+          et les journaux utiles, <strong>sans URL privée</strong>. Le code est public sous licence MIT sur
           <a href="https://github.com/Aeternoxx/Multiview" target="_blank" rel="noopener">GitHub</a>, et un
           <a href="https://ko-fi.com/aeternoxx" target="_blank" rel="noopener">soutien sur Ko-fi</a> aide beaucoup.</p>
         </div>
@@ -559,7 +605,7 @@ npm run dev</code></pre>
   <div class="shell cta-inner reveal">
     <div>
       <h2 id="cta-title">Installe MultiView, reconnecte tes amis</h2>
-      <p>Gratuit, sans compte, <span id="cta-size">117 Mo</span>. Les versions suivantes arrivent toutes seules et s'installent sur ton feu vert.</p>
+      <p>Gratuit, sans compte, <span id="cta-size">117 Mo</span>, sous licence MIT. Les versions suivantes arrivent toutes seules et s'installent sur ton feu vert.</p>
     </div>
     <div class="cta-actions">
       <!-- Par défaut on pointe vers « latest » : le lien reste valide même sans JavaScript.
@@ -592,6 +638,7 @@ npm run dev</code></pre>
           <li><a href="https://github.com/Aeternoxx/Multiview" target="_blank" rel="noopener">Dépôt</a></li>
           <li><a href="https://github.com/Aeternoxx/Multiview/releases" target="_blank" rel="noopener">Releases</a></li>
           <li><a href="https://github.com/Aeternoxx/Multiview/issues" target="_blank" rel="noopener">Issues</a></li>
+          <li><a href="https://github.com/Aeternoxx/Multiview/blob/main/LICENSE" target="_blank" rel="noopener">Licence MIT</a></li>
           <li><a href="https://ko-fi.com/aeternoxx" target="_blank" rel="noopener">Ko-fi</a></li>
         </ul>
       </div>
@@ -607,18 +654,26 @@ npm run dev</code></pre>
     </nav>
   </div>
   <div class="shell footer-note">
-    <p>MultiView est un projet de <a href="https://github.com/Aeternoxx" target="_blank" rel="noopener">Aeternoxx</a>.
-       Aucune licence n'a encore été spécifiée : le code n'est pas librement réutilisable tant qu'une licence n'est pas ajoutée.</p>
-    <p>Page de présentation non officielle · <span id="year">2026</span></p>
+    <p>MultiView est un projet de <a href="https://github.com/Aeternoxx" target="_blank" rel="noopener">Aeternoxx</a>,
+       publié sous <a href="https://github.com/Aeternoxx/Multiview/blob/main/LICENSE" target="_blank" rel="noopener">licence MIT</a>.</p>
+    <p>Page de présentation · <span id="year">2026</span></p>
   </div>
 </footer>
 
 <!-- ── Visionneuse de capture ──────────────────────────────────────── -->
 <div class="lightbox" id="lightbox" hidden>
-  <button class="lightbox-close" id="lightbox-close" aria-label="Fermer la visionneuse">
+  <button class="lightbox-close" id="lightbox-close" type="button" aria-label="Fermer la visionneuse">
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
   </button>
-  <img src="./assets/img/screenshot.png" alt="Capture de MultiView agrandie : bibliothèque de flux et grille Live.">
+  <button class="lightbox-prev" id="lightbox-prev" type="button" aria-label="Capture précédente">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+  </button>
+  <img id="lightbox-img" src="./assets/img/multiview-live.png" width="1619" height="1327" decoding="async"
+       alt="Vue Live de MultiView agrandie.">
+  <button class="lightbox-next" id="lightbox-next" type="button" aria-label="Capture suivante">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+  </button>
+  <p class="lightbox-count" id="lightbox-count" role="status">1 sur 2</p>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden>Copié</div>

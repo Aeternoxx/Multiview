@@ -143,29 +143,128 @@
     });
   });
 
-  /* ── Visionneuse de capture ───────────────────────────────────── */
+  /* ── Carrousel de captures + visionneuse ───────────────────────────
+     Deux captures (grille Live, puis bibliothèque). Sans JavaScript, la piste
+     n'est pas armée : les images restent empilées et la barre de contrôle
+     cachée. */
+  const shots = $('#shots');
   const lightbox = $('#lightbox');
-  const shotOpen = $('#shot-open');
-  if (lightbox && shotOpen) {
+  if (shots && lightbox) {
+    const fig = shots.closest('.shot') || shots;
+    const track = $('#shots-track');
+    const items = $$('.shots-item', shots);
+    const dots = $$('.shot-dot', fig);
+    const count = $('#shots-count');
+    const lbImg = $('#lightbox-img');
+    const lbCount = $('#lightbox-count');
+    const total = items.length;
+    let index = 0;
+    let timer = null;
+    let userTakesOver = false;
     let lastFocus = null;
-    const open = () => {
+
+    const paint = () => {
+      track.style.translate = (-index * 100) + '%';
+      dots.forEach((d, i) => {
+        d.classList.toggle('is-on', i === index);
+        d.setAttribute('aria-pressed', String(i === index));
+      });
+      items.forEach((it, i) => {
+        if ('inert' in it) it.inert = i !== index;
+        $$('button', it).forEach((b) => { b.tabIndex = i === index ? 0 : -1; });
+      });
+      const label = (index + 1) + ' sur ' + total;
+      if (count) count.textContent = label;
+      if (lbCount) lbCount.textContent = label;
+    };
+
+    const stop = () => { if (timer !== null) { clearInterval(timer); timer = null; } };
+    const start = () => {
+      if (total < 2 || reduced || userTakesOver || timer !== null || !lightbox.hidden) return;
+      timer = setInterval(() => { index = (index + 1) % total; paint(); }, 7000);
+    };
+    const yield_ = () => { userTakesOver = true; stop(); };
+    const go = (i) => { index = (i + total) % total; paint(); };
+
+    const imgOf = (i) => $('img', items[(i + total) % total]);
+    const showInLightbox = (i) => {
+      go(i);
+      const src = imgOf(index);
+      lbImg.src = src.currentSrc || src.src;
+      lbImg.alt = src.alt;
+    };
+
+    dots.forEach((d, i) => d.addEventListener('click', () => { yield_(); go(i); }));
+    $('#shots-prev').addEventListener('click', () => { yield_(); go(index - 1); });
+    $('#shots-next').addEventListener('click', () => { yield_(); go(index + 1); });
+
+    // Les flèches agissent quand le focus est dans le carrousel.
+    fig.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') { yield_(); go(index - 1); }
+      else if (e.key === 'ArrowRight') { yield_(); go(index + 1); }
+    });
+
+    // Glissement tactile.
+    let touchX = null;
+    fig.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') touchX = e.clientX; });
+    fig.addEventListener('pointerup', (e) => {
+      if (touchX === null) return;
+      const dx = e.clientX - touchX;
+      touchX = null;
+      if (Math.abs(dx) > 45) { yield_(); go(index + (dx < 0 ? 1 : -1)); }
+    });
+
+    // Le carrousel ne tourne ni sous le curseur, ni sous le focus, ni en
+    // arrière-plan, ni quand la visionneuse est ouverte.
+    fig.addEventListener('pointerenter', stop);
+    fig.addEventListener('pointerleave', start);
+    fig.addEventListener('focusin', stop);
+    fig.addEventListener('focusout', start);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else start(); });
+
+    /* Visionneuse : elle suit la capture affichée, et les flèches la font
+       avancer sans sortir de l'agrandissement. */
+    const open = (i) => {
       lastFocus = document.activeElement;
+      showInLightbox(i);
       lightbox.hidden = false;
       document.body.classList.add('has-lightbox');
+      stop();
       $('#lightbox-close').focus();
     };
     const close = () => {
       lightbox.hidden = true;
       document.body.classList.remove('has-lightbox');
-      if (lastFocus) lastFocus.focus();
+      // Le relai du focus revient sur l'élément d'ouverture ; à défaut, sur la
+      // capture alors affichée, pour ne jamais laisser le focus dans un bloc masqué.
+      const back = (lastFocus && lastFocus.isConnected && lastFocus !== document.body)
+        ? lastFocus
+        : $('.shot-btn', items[index]);
+      if (back) back.focus();
+      start();
     };
-    shotOpen.addEventListener('click', open);
+
+    items.forEach((it, i) => $('.shot-btn', it).addEventListener('click', () => open(i)));
     $('#lightbox-close').addEventListener('click', close);
+    $('#lightbox-prev').addEventListener('click', () => showInLightbox(index - 1));
+    $('#lightbox-next').addEventListener('click', () => showInLightbox(index + 1));
     // Clic sur l'image ou sur le fond : on ferme dans les deux cas.
     lightbox.addEventListener('click', (e) => {
       if (e.target === lightbox || e.target.tagName === 'IMG') close();
     });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !lightbox.hidden) close(); });
+    document.addEventListener('keydown', (e) => {
+      if (lightbox.hidden) return;
+      if (e.key === 'Escape') close();
+      else if (e.key === 'ArrowLeft') showInLightbox(index - 1);
+      else if (e.key === 'ArrowRight') showInLightbox(index + 1);
+    });
+
+    // Armement : la piste coulisse, la barre de contrôle apparaît, et la
+    // seconde capture se charge tout de suite plutôt qu'au premier glissement.
+    fig.classList.add('is-armed');
+    paint();
+    items.forEach((it) => { const im = $('img', it); if (im && im.decode) im.decode().catch(() => {}); });
+    start();
   }
 
   /* ── Synchronisation avec le dépôt : version, installeur, étoiles ─

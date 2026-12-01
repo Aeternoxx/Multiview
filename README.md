@@ -1,18 +1,20 @@
 # Page de présentation — MultiView
 
 Page vitrine statique pour [MultiView](https://github.com/Aeternoxx/Multiview) :
-aucune dépendance, aucun build, aucun framework. Trois fichiers et deux images.
+aucune dépendance, aucun build, aucun framework. Trois fichiers et trois images.
 
 ```
 multiview-site/
 ├── index.html              contenu, structure sémantique, maquette overlay
 ├── README.md
+├── LICENSE                 texte MIT du dépôt (poussé avec la page)
 └── assets/
     ├── css/style.css       design system (@layer, couleurs oklab, fluide)
     ├── js/app.js           interactions en vanilla JS
     └── img/
-        ├── icon.png        icône officielle (récupérée du dépôt)
-        └── screenshot.png  capture officielle v1.3.3 (récupérée du dépôt)
+        ├── icon.png            icône officielle (récupérée du dépôt)
+        ├── multiview-live.png  capture « grille Live » (dépôt, screenshots/)
+        └── multiview-bibli.png capture « bibliothèque » (dépôt, screenshots/)
 ```
 
 ## Aperçu local
@@ -30,11 +32,8 @@ d'étoiles peut rester à sa valeur par défaut.
 
 ## Publier sur GitHub Pages
 
-1. Pousser le dossier `multiview-site/` sur une branche (par exemple `gh-pages`,
-   ou le dossier `docs/` de la branche `main`).
-2. Dépôt → *Settings* → *Pages* → source **Deploy from a branch**, dossier `/docs`
-   (ou `/(root)` sur `gh-pages`).
-3. Le fichier est statique : aucun `npm install`, aucune action nécessaire.
+Voir plus bas « Publication : où vit la page » : la page est déjà en ligne sur la
+branche `gh-pages`, et c'est cette branche qu'il faut pousser.
 
 ## Ce qui est interactif
 
@@ -44,7 +43,8 @@ d'étoiles peut rester à sa valeur par défaut.
 | Compteurs d'étoiles et de version | lus en direct sur `https://api.github.com/repos/Aeternoxx/Multiview` |
 | Onglets « faible latence » | `role="tablist"` navigable au clavier (flèches) |
 | FAQ | un seul volet ouvert à la fois |
-| Capture | visionneuse plein écran (`Esc` pour fermer) |
+| Captures | carrousel de deux vues (points, flèches, glissement tactile, défilement auto de 7 s arrêté au survol, au focus, en arrière-plan et à la première interaction) |
+| Visionneuse | clic sur une capture pour l'agrandir ; `Esc` ferme, `←` `→` changent de vue ; le focus revient à l'élément d'ouverture |
 | Boutons copier | `navigator.clipboard` avec repli `execCommand` |
 | Thème sombre / clair | mémorisé dans `localStorage`, résolu avant le premier rendu |
 
@@ -53,6 +53,10 @@ d'étoiles peut rester à sa valeur par défaut.
 - Lighthouse : accessibilité, bonnes pratiques et SEO à 100.
 - `prefers-reduced-motion` : animations et transitions neutralisées.
 - Toute l'interface est pilotable au clavier, avec lien d'évitement et libellés explicites.
+- Sans JavaScript, le carrousel ne s'arme pas : les deux captures s'affichent empilées,
+  la barre de contrôle reste masquée.
+- Le compteur de la visionneuse est une région `role="status"` ; celui du carrousel ne
+  l'est pas, pour ne pas parler toutes les sept secondes.
 - Le bandeau d'avertissement sur le plein écran exclusif et les anti-cheats reprend
   les limites décrites dans le README du dépôt : elles ne sont pas contournables.
 
@@ -83,9 +87,11 @@ La page est publiée sur la branche orpheline `gh-pages`, à sa racine :
 ```
 gh-pages (aucun lien avec main)
 ├── index.html
+├── LICENSE                 texte MIT du dépôt, servi avec la page
+├── README.md               ce fichier
 ├── assets/css/style.css
 ├── assets/js/app.js
-└── assets/img/{screenshot.png, icon.png}
+└── assets/img/{icon.png, multiview-live.png, multiview-bibli.png}
 ```
 
 Source Pages : branche `gh-pages`, dossier `/` — https://aeternoxx.github.io/Multiview/.
@@ -97,12 +103,26 @@ eslint, et `docs/` reste réservé aux notes de version.
 Pour mettre à jour la page après une modification locale :
 
 ```
-Copy-Item -Recurse -Force multiview-site\index.html, multiview-site\assets <clone>\
+Copy-Item -Recurse -Force multiview-site\index.html, multiview-site\assets, multiview-site\LICENSE <clone>\
 git add -A && git commit -m "…" && git push origin HEAD:gh-pages
 ```
+
+Les deux captures viennent de `screenshots/` dans le dépôt : les recopier ici quand
+l'interface change (`multiview-live.png` sert aussi d'`og:image`, en URL absolue).
 
 Pages sert des fichiers statiques : il n'exécute rien et ne compile rien, la page visible
 est exactement ce qui a été poussé. Le déploiement prend 20 à 60 s, et le CDN garde les
 anciens fichiers quelques minutes (`Ctrl`+`Shift`+`R` pour forcer).
 Aucune action ni dépendance : l'appel à l'API GitHub part du navigateur du visiteur,
 donc de son IP — le quota n'est pas partagé entre les visiteurs.
+
+Le README de `main` pointe vers la page (sections Téléchargement des deux langues) et la
+section « Publier une version » rappelle que la page suit les releases toute seule.
+
+## Licence
+
+Le dépôt est sous licence MIT depuis le 2 décembre 2026 (`LICENSE` : *Copyright (c) 2026
+Aeternoxx*). Le fichier `LICENSE` est poussé à la racine de `gh-pages` avec la page, qui
+est publiée sous la même licence. MIT est annoncée à cinq endroits — faits du hero,
+tableau des exigences, FAQ, bouton d'appel en bas, pied de page (+ le lien du menu du
+bas) : chercher `MIT` dans `index.html` si la licence changeait.
