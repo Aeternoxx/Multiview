@@ -14,7 +14,9 @@
 - **Library** — add, rename, remove and drag-reorder streams; select all, refresh availability, import and export.
 - **Built-in updates** — new releases download in the background and install only when you say so.
 
-![MultiView — multiple floating video streams](screenshots/multiview-live.png)
+![MultiView — the Live grid: several friends' streams playing side by side](screenshots/multiview-live.png)
+
+![MultiView — the library: saved streams, their availability and the launch controls](screenshots/multiview-bibli.png)
 
 ## 📥 Download
 
@@ -83,7 +85,9 @@ Bug reports and suggestions are welcome — include your MultiView and Windows v
 
 ## 📄 License
 
-No license has been specified yet; the code is not free to reuse, modify or redistribute until one is added.
+MultiView is released under the [MIT License](LICENSE): use, copy, modify, merge, publish, distribute and even sell copies freely, as long as the copyright notice and the license text travel with every copy you redistribute.
+
+Copyright © 2026 Aeternoxx.
 
 ---
 
@@ -103,7 +107,9 @@ No license has been specified yet; the code is not free to reuse, modify or redi
 - **Bibliothèque** — ajoute, renomme, supprime et réordonne tes flux par glisser-déposer ; tout cocher, actualiser la disponibilité, importer et exporter.
 - **Mises à jour intégrées** — les nouvelles versions se téléchargent en arrière-plan et ne s'installent que sur ton feu vert.
 
-![MultiView — plusieurs flux vidéo flottants](screenshots/multiview-live.png)
+![MultiView — la grille Live : plusieurs flux d'amis en lecture côte à côte](screenshots/multiview-live.png)
+
+![MultiView — la bibliothèque : flux enregistrés, disponibilité et boutons de lancement](screenshots/multiview-bibli.png)
 
 ## 📥 Téléchargement
 
@@ -172,4 +178,6 @@ Les signalements de bugs et suggestions sont les bienvenus — indique tes versi
 
 ## 📄 Licence
 
-Aucune licence n'a encore été spécifiée ; le code n'est pas librement réutilisable, modifiable ou redistribuable tant qu'une licence n'est pas ajoutée.
+MultiView est publié sous [licence MIT](LICENSE) : utilise, copie, modifie, fusionne, publie, distribue et même vends des copies librement, à condition que l'avis de copyright et le texte de la licence accompagnent toute copie redistribuée.
+
+Copyright © 2026 Aeternoxx.
