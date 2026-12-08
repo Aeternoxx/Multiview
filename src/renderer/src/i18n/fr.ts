@@ -75,9 +75,6 @@ export const fr = {
   'stream.resize': 'Redimensionner {name}',
   'stream.resizeHint': 'Redimensionner en conservant le ratio vidéo',
   'stream.stats': 'Statistiques',
-  'stream.offlineHint':
-    'Aucun flux détecté sur ce serveur. La lecture sera possible dès que la diffusion sera active.',
-  'stream.startUnavailable': 'Flux indisponible — lecture désactivée',
   'stream.retry': 'Réessayer',
   'stream.detached.title': 'Flux dans une fenêtre flottante',
   'stream.detached.return': 'Retour dans l’application',
@@ -118,7 +115,6 @@ export const fr = {
   'settings.notice.imported': '{count} flux importé(s).',
   'settings.notice.importSkipped': '{count} entrée(s) ignorée(s).',
   'settings.notice.importFailed': 'Aucun flux importé.',
-  'footer.language': 'Langue',
   'footer.update': 'Mise à jour {version} disponible',
   'footer.updateHint': 'La mise à jour se télécharge en arrière-plan',
   'footer.updateDownloading': 'Téléchargement de la version {version} ({percent} %)',

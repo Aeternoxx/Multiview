@@ -4,6 +4,7 @@ import type {
   ImportedStreams,
   Stream,
   StreamWindowPayload,
+  StreamWindowUpdate,
   UpdateState
 } from './types'
 
@@ -19,6 +20,7 @@ export type MultiviewApi = {
   setStreamWindowPinned: (id: string, pinned: boolean) => Promise<void>
   toggleStreamWindowFullscreen: (id: string) => Promise<void>
   updateStreamAudio: (id: string, audio: AudioState) => Promise<void>
+  updateStreamWindow: (update: StreamWindowUpdate) => Promise<void>
   forgetStreamLayout: (id: string) => Promise<void>
   resetWindowLayout: () => Promise<void>
   exportStreams: (streams: Stream[]) => Promise<boolean>
@@ -30,6 +32,7 @@ export type MultiviewApi = {
   onStreamWindowClosed: (callback: (id: string) => void) => () => void
   onStreamWindowReturned: (callback: (id: string) => void) => () => void
   onStreamAudioUpdated: (callback: (update: StreamAudioUpdate) => void) => () => void
+  onStreamWindowUpdated: (callback: (update: StreamWindowUpdate) => void) => () => void
   onStreamWindowHover: (callback: (hovered: boolean) => void) => () => void
   onStreamWindowFullscreen: (callback: (fullscreen: boolean) => void) => () => void
   onStreamWindowPointerMode: (callback: (clickThrough: boolean) => void) => () => void

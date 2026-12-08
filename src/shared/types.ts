@@ -20,14 +20,11 @@ export type StreamWindowPayload = {
   pinned?: boolean
 }
 
-export type PopupQuery = {
-  streamPopup: '1'
-  streamId: StreamId
-  streamName: string
-  streamUrl: string
-  streamVolume: string
-  streamMuted: '1' | '0'
-  streamPinned: '1' | '0'
+/** A library edit pushed to an open miniature: name and/or url, always sanitized. */
+export type StreamWindowUpdate = {
+  id: StreamId
+  name?: string
+  url?: string
 }
 
 export type ImportedStreams = {
@@ -54,5 +51,4 @@ export type UpdateState = {
   error: string | null
 }
 
-export const STREAM_ID_MAX_LENGTH = 120
 export const STREAM_NAME_MAX_LENGTH = 80

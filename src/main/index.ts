@@ -3,7 +3,13 @@ import { randomUUID } from 'crypto'
 import { readFile, writeFile } from 'fs/promises'
 import { electronApp, optimizer } from '@electron-toolkit/utils'
 import { STREAM_NAME_MAX_LENGTH } from '../shared/types'
-import type { AudioState, ImportedStreams, Stream, StreamWindowPayload } from '../shared/types'
+import type {
+  AudioState,
+  ImportedStreams,
+  Stream,
+  StreamWindowPayload,
+  StreamWindowUpdate
+} from '../shared/types'
 import { relaxFetchMetadata } from './network'
 import { flushSettings, resetLayout } from './settings'
 import {
@@ -19,13 +25,15 @@ import {
   createMainWindow,
   forgetStreamLayout,
   getMainWindow,
+  isKnownSender,
   openStreamWindow,
   returnStreamToApp,
   sendToMain,
   setMainMinimumWidth,
   setStreamAspectRatio,
   setStreamPinned,
-  toggleStreamFullscreen
+  toggleStreamFullscreen,
+  updateStreamWindow
 } from './windows'
 
 const APP_USER_MODEL_ID = 'com.aeternoxx.multiview'
@@ -141,39 +149,55 @@ async function importStreams(): Promise<ImportedStreams | null> {
 }
 
 function registerIpcHandlers(): void {
-  ipcMain.handle('get-app-state', () => ({
+  // Every command only accepts senders coming from one of the app's own
+  // windows (main or a miniature), so a compromised renderer cannot drive
+  // windows, settings or the updater it does not own.
+  // Signature alignée sur ipcMain.handle (Electron 44 n'exporte pas de type
+  // nommé pour le listener) : les any[] sont nécessaires à la variance.
+  const handle = (
+    channel: string,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    listener: (event: Electron.IpcMainInvokeEvent, ...args: any[]) => unknown
+  ): void => {
+    ipcMain.handle(channel, (event, ...args) => {
+      if (!isKnownSender(event.sender.id)) return
+      return listener(event, ...args)
+    })
+  }
+
+  handle('get-app-state', () => ({
     version: app.getVersion()
   }))
 
-  ipcMain.handle('set-main-minimum-width', (_event, width: unknown) => {
+  handle('set-main-minimum-width', (_event, width: unknown) => {
     if (typeof width === 'number') setMainMinimumWidth(width)
   })
 
-  ipcMain.handle('open-stream-window', (_event, payload: StreamWindowPayload) => {
+  handle('open-stream-window', (_event, payload: StreamWindowPayload) => {
     openStreamWindow(payload)
   })
 
-  ipcMain.handle('close-stream-window', (_event, id: unknown) => {
+  handle('close-stream-window', (_event, id: unknown) => {
     if (typeof id === 'string') closeStreamWindow(id)
   })
 
-  ipcMain.handle('return-stream-to-app', (_event, id: unknown) => {
+  handle('return-stream-to-app', (_event, id: unknown) => {
     if (typeof id === 'string') returnStreamToApp(id)
   })
 
-  ipcMain.handle('set-stream-window-aspect-ratio', (_event, id: unknown, ratio: unknown) => {
+  handle('set-stream-window-aspect-ratio', (_event, id: unknown, ratio: unknown) => {
     if (typeof id === 'string' && typeof ratio === 'number') setStreamAspectRatio(id, ratio)
   })
 
-  ipcMain.handle('set-stream-window-pinned', (_event, id: unknown, pinned: unknown) => {
+  handle('set-stream-window-pinned', (_event, id: unknown, pinned: unknown) => {
     if (typeof id === 'string' && typeof pinned === 'boolean') setStreamPinned(id, pinned)
   })
 
-  ipcMain.handle('toggle-stream-window-fullscreen', (_event, id: unknown) => {
+  handle('toggle-stream-window-fullscreen', (_event, id: unknown) => {
     if (typeof id === 'string') toggleStreamFullscreen(id)
   })
 
-  ipcMain.handle('update-stream-audio', (_event, id: unknown, audio: AudioState) => {
+  handle('update-stream-audio', (_event, id: unknown, audio: AudioState) => {
     if (typeof id !== 'string' || !audio || typeof audio !== 'object') return
 
     const volume = Number(audio.volume)
@@ -186,21 +210,40 @@ function registerIpcHandlers(): void {
     })
   })
 
-  ipcMain.handle('forget-stream-layout', (_event, id: unknown) => {
+  handle('update-stream-window', (_event, update: unknown) => {
+    if (!update || typeof update !== 'object') return
+
+    const payload = update as Record<string, unknown>
+    if (typeof payload.id !== 'string') return
+
+    const name =
+      typeof payload.name === 'string'
+        ? payload.name.replace(/\s+/g, ' ').trim().slice(0, STREAM_NAME_MAX_LENGTH)
+        : ''
+    const url = typeof payload.url === 'string' ? payload.url.trim() : ''
+
+    const patch: StreamWindowUpdate = { id: payload.id }
+    if (name) patch.name = name
+    if (isHttpUrl(url)) patch.url = url
+
+    if (patch.name || patch.url) updateStreamWindow(patch)
+  })
+
+  handle('forget-stream-layout', (_event, id: unknown) => {
     if (typeof id === 'string') forgetStreamLayout(id)
   })
 
-  ipcMain.handle('reset-window-layout', () => {
+  handle('reset-window-layout', () => {
     resetLayout()
   })
 
-  ipcMain.handle('export-streams', (_event, streams: unknown) => exportStreams(streams))
+  handle('export-streams', (_event, streams: unknown) => exportStreams(streams))
 
-  ipcMain.handle('import-streams', () => importStreams())
+  handle('import-streams', () => importStreams())
 
-  ipcMain.handle('check-for-update', () => checkForUpdate())
+  handle('check-for-update', () => checkForUpdate())
 
-  ipcMain.handle('install-update', () => {
+  handle('install-update', () => {
     // Nothing is ever installed without this click. NSIS then replaces the
     // files under a running process and relaunches it, so the layout must
     // already be on disk rather than waiting for `before-quit`.
@@ -208,7 +251,7 @@ function registerIpcHandlers(): void {
     installUpdate()
   })
 
-  ipcMain.handle('open-release-page', () => openReleasePage())
+  handle('open-release-page', () => openReleasePage())
 }
 
 const hasSingleInstanceLock = app.requestSingleInstanceLock()

@@ -269,6 +269,16 @@ export function MainApp(): React.JSX.Element {
       )
     )
 
+    // An open miniature keeps the snapshot it was opened with: push the edit
+    // so it follows the new name and restarts playback on the new URL.
+    if (detachedIds.includes(id)) {
+      void window.api.updateStreamWindow({
+        id,
+        name: trimmed || undefined,
+        url: normalized
+      })
+    }
+
     setAspectRatios((current) => {
       const next = { ...current }
       delete next[id]
@@ -537,22 +547,32 @@ export function MainApp(): React.JSX.Element {
       return
     }
 
-    setStreams((current) => {
-      const seen = new Set(current.map((stream) => stream.url))
-      const merged = [...current]
+    // Merge by URL and never reuse an id the library already holds: storage
+    // parsing keeps only the first entry of each id, so two entries sharing
+    // one would silently collapse into a single stream at the next restart.
+    const seenUrls = new Set(streams.map((stream) => stream.url))
+    const seenIds = new Set(streams.map((stream) => stream.id))
+    const merged = [...streams]
+    let added = 0
 
-      for (const stream of result.streams) {
-        if (seen.has(stream.url)) continue
-        seen.add(stream.url)
-        merged.push(stream)
-      }
+    for (const stream of result.streams) {
+      if (seenUrls.has(stream.url)) continue
 
-      return merged
-    })
+      const id = seenIds.has(stream.id) ? newStreamId() : stream.id
+      seenUrls.add(stream.url)
+      seenIds.add(id)
+      merged.push({ ...stream, id })
+      added += 1
+    }
 
-    let message = t('settings.notice.imported', { count: result.streams.length })
-    if (result.skipped > 0) {
-      message += ` ${t('settings.notice.importSkipped', { count: result.skipped })}`
+    setStreams(merged)
+
+    let message = t('settings.notice.imported', { count: added })
+    // Two reasons to ignore an entry: the file itself was malformed (already
+    // counted by the main process) or the library already holds that URL.
+    const skipped = result.skipped + (result.streams.length - added)
+    if (skipped > 0) {
+      message += ` ${t('settings.notice.importSkipped', { count: skipped })}`
     }
 
     setNotice(message)

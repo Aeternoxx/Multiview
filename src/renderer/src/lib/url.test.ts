@@ -22,6 +22,13 @@ describe('normalizeStreamUrl', () => {
     )
   })
 
+  it('accepts a host:port pair without a scheme', () => {
+    expect(normalizeStreamUrl('mediamtx.local:8889/cam/whep')).toBe(
+      'https://mediamtx.local:8889/cam/whep'
+    )
+    expect(normalizeStreamUrl('localhost:8889/cam/whep')).toBe('https://localhost:8889/cam/whep')
+  })
+
   it('rejects unsupported protocols', () => {
     expect(normalizeStreamUrl('ftp://example.com/stream')).toBeNull()
     expect(normalizeStreamUrl('file:///C:/stream/whep')).toBeNull()

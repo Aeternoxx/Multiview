@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { AudioState, Stream } from '@shared/types'
+import type { AudioState } from '@shared/types'
 import { useI18n, type TranslationKey } from '../i18n'
 import { useWhepPlayer } from '../hooks/useWhepPlayer'
 import { describeWhepError } from '../lib/errors'
@@ -19,13 +19,20 @@ export function PopupApp({ params }: PopupAppProps): React.JSX.Element {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [hasVideo, setHasVideo] = useState(false)
 
-  const stream = useMemo<Stream>(
-    () => ({
-      id: params.get('streamId') || 'popup',
-      name: params.get('streamName') || 'MultiView',
-      url: params.get('streamUrl') || ''
-    }),
-    [params]
+  const streamId = params.get('streamId') || 'popup'
+  const [streamName, setStreamName] = useState(() => params.get('streamName') || 'MultiView')
+  const [streamUrl, setStreamUrl] = useState(() => params.get('streamUrl') || '')
+
+  // A library edit reaches the miniature through the main process: follow the
+  // new name, and restart playback on the new URL (useWhepPlayer re-runs).
+  useEffect(
+    () =>
+      window.api.onStreamWindowUpdated((update) => {
+        if (update.id !== streamId) return
+        if (typeof update.name === 'string' && update.name) setStreamName(update.name)
+        if (typeof update.url === 'string' && update.url) setStreamUrl(update.url)
+      }),
+    [streamId]
   )
 
   const iceServers = useMemo(
@@ -46,15 +53,15 @@ export function PopupApp({ params }: PopupAppProps): React.JSX.Element {
   const [clickThrough, setClickThrough] = useState(false)
 
   const { status, error, stats, retry } = useWhepPlayer({
-    url: stream.url,
-    active: Boolean(stream.url),
+    url: streamUrl,
+    active: Boolean(streamUrl),
     iceServers,
     videoRef
   })
 
   useEffect(() => {
-    document.title = stream.name
-  }, [stream.name])
+    document.title = streamName
+  }, [streamName])
 
   // The whole window is a native drag region, so hover is reported by the main
   // process (see pollStreamWindowHover) instead of relying on mouse events.
@@ -80,13 +87,13 @@ export function PopupApp({ params }: PopupAppProps): React.JSX.Element {
   }, [audio.volume, audio.muted])
 
   useEffect(() => {
-    void window.api.updateStreamAudio(stream.id, audio)
-  }, [stream.id, audio])
+    void window.api.updateStreamAudio(streamId, audio)
+  }, [streamId, audio])
 
   const togglePinned = (): void => {
     const next = !pinned
     setPinned(next)
-    void window.api.setStreamWindowPinned(stream.id, next)
+    void window.api.setStreamWindowPinned(streamId, next)
   }
 
   const showOverlay = status !== 'live' || !hasVideo
@@ -106,7 +113,7 @@ export function PopupApp({ params }: PopupAppProps): React.JSX.Element {
             const video = event.currentTarget
             if (video.videoWidth > 0 && video.videoHeight > 0) {
               void window.api.setStreamWindowAspectRatio(
-                stream.id,
+                streamId,
                 video.videoWidth / video.videoHeight
               )
             }
@@ -148,7 +155,7 @@ export function PopupApp({ params }: PopupAppProps): React.JSX.Element {
           <div className="popup-topbar">
             <button
               className="popup-return-button"
-              onClick={() => void window.api.returnToApp(stream.id)}
+              onClick={() => void window.api.returnToApp(streamId)}
             >
               <Icon name="back" size={14} />
               {t('stream.detached.return')}
@@ -174,7 +181,7 @@ export function PopupApp({ params }: PopupAppProps): React.JSX.Element {
                 <Icon name="pin" size={15} />
               </button>
               <button
-                onClick={() => void window.api.toggleStreamWindowFullscreen(stream.id)}
+                onClick={() => void window.api.toggleStreamWindowFullscreen(streamId)}
                 title={fullscreen ? t('stream.exitFullscreen') : t('stream.fullscreen')}
                 aria-label={fullscreen ? t('stream.exitFullscreen') : t('stream.fullscreen')}
               >
@@ -182,7 +189,7 @@ export function PopupApp({ params }: PopupAppProps): React.JSX.Element {
               </button>
               <button
                 className="popup-close"
-                onClick={() => void window.api.closeStreamWindow(stream.id)}
+                onClick={() => void window.api.closeStreamWindow(streamId)}
                 title={t('stream.closeWindow')}
                 aria-label={t('stream.closeWindow')}
               >
@@ -195,7 +202,7 @@ export function PopupApp({ params }: PopupAppProps): React.JSX.Element {
         {showStats && <StatsPanel stats={stats} />}
 
         {!clickThrough && (
-          <AudioControls name={stream.name} audio={audio} onChange={setAudio} compact />
+          <AudioControls name={streamName} audio={audio} onChange={setAudio} compact />
         )}
       </div>
     </main>

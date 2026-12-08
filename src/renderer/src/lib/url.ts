@@ -8,7 +8,10 @@ export function normalizeStreamUrl(input: string): string | null {
   const trimmed = input.trim()
   if (!trimmed) return null
 
-  const candidate = /^[a-z][a-z\d+.-]*:/i.test(trimmed) ? trimmed : `https://${trimmed}`
+  // A colon followed by a digit marks a host:port pair (`mediamtx.local:8889/whep`),
+  // never a protocol: give it the default scheme instead of parsing the host as one.
+  const hasScheme = /^[a-z][a-z\d+.-]*:(?!\d)/i.test(trimmed)
+  const candidate = hasScheme ? trimmed : `https://${trimmed}`
 
   try {
     const url = new URL(candidate)

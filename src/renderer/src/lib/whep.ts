@@ -152,43 +152,48 @@ export class WhepSession {
       controller.abort(new DOMException('timeout', 'TimeoutError'))
     }, timeoutMs)
 
-    let response: Response
+    let answer: string
     try {
-      response = await fetch(url, {
+      const response = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/sdp', Accept: 'application/sdp' },
         body: this.pc.localDescription?.sdp,
         cache: 'no-store',
         signal: controller.signal
       })
+
+      if (this.closed) return
+
+      if (!response.ok) {
+        const details = await response.text().catch(() => '')
+        const error = new WhepError(
+          'http',
+          details.trim().slice(0, 300) || response.statusText || 'HTTP error',
+          response.status
+        )
+        this.options.onError?.(error)
+        throw error
+      }
+
+      // The timeout stays armed until the body is fully read: a server that
+      // sends the headers and then stalls must not leave the session hanging.
+      answer = await response.text()
+
+      const location = response.headers.get('Location')
+
+      if (location) {
+        try {
+          // A redirect may have moved the endpoint: resolve a relative Location
+          // against the final response URL, not the one that was called.
+          this.resourceUrl = new URL(location, response.url || url).toString()
+        } catch {
+          this.resourceUrl = null
+        }
+      }
     } catch (error) {
       throw toWhepError(error)
     } finally {
       clearTimeout(timeout)
-    }
-
-    if (this.closed) return
-
-    if (!response.ok) {
-      const details = await response.text().catch(() => '')
-      const error = new WhepError(
-        'http',
-        details.trim().slice(0, 300) || response.statusText || 'HTTP error',
-        response.status
-      )
-      this.options.onError?.(error)
-      throw error
-    }
-
-    const answer = await response.text()
-    const location = response.headers.get('Location')
-
-    if (location) {
-      try {
-        this.resourceUrl = new URL(location, url).toString()
-      } catch {
-        this.resourceUrl = null
-      }
     }
 
     try {

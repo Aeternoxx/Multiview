@@ -2,7 +2,7 @@ import { app, BrowserWindow, screen, shell } from 'electron'
 import { join } from 'path'
 import { is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
-import type { StreamWindowPayload } from '../shared/types'
+import type { StreamWindowPayload, StreamWindowUpdate } from '../shared/types'
 import { clearStreamLayout, isPinned, readSettings, setPinned, updateSettings } from './settings'
 
 type StreamWindowEntry = {
@@ -50,6 +50,24 @@ let focusTimer: NodeJS.Timeout | null = null
 /** Cursor bookkeeping for the fullscreen hover bands (pollStreamWindowHover). */
 let lastCursor: { x: number; y: number } | null = null
 let lastCursorMovedAt = 0
+
+/**
+ * True when the IPC sender is one of the app's own windows (main or a
+ * miniature). Every ipcMain handler runs through this check so a compromised
+ * renderer cannot drive windows or settings it does not own.
+ */
+export function isKnownSender(webContentsId: number): boolean {
+  const mainWindow = getMainWindow()
+  if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents.id === webContentsId) {
+    return true
+  }
+
+  for (const entry of streamWindows.values()) {
+    if (!entry.window.isDestroyed() && entry.window.webContents.id === webContentsId) return true
+  }
+
+  return false
+}
 
 export function getMainWindow(): BrowserWindow | null {
   return mainWindow && !mainWindow.isDestroyed() ? mainWindow : null
@@ -201,7 +219,9 @@ export function createMainWindow(): BrowserWindow {
     icon,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: false
+      // The preload only needs contextBridge + ipcRenderer: keep the
+      // renderer sandboxed to shrink the attack surface.
+      sandbox: true
     }
   })
 
@@ -370,7 +390,7 @@ export function openStreamWindow(payload: StreamWindowPayload): void {
     skipTaskbar: pinned,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: false
+      sandbox: true
     }
   })
 
@@ -462,6 +482,18 @@ export function closeStreamWindow(id: string): void {
   if (!entry || entry.window.isDestroyed()) return
 
   entry.window.close()
+}
+
+/**
+ * Pushes a library edit to the open miniature so it follows the stream: the
+ * popup was opened with a snapshot of the stream, and would otherwise keep
+ * playing the old URL under the new name.
+ */
+export function updateStreamWindow(update: StreamWindowUpdate): void {
+  const entry = streamWindows.get(update.id)
+  if (!entry || entry.window.isDestroyed()) return
+
+  entry.window.webContents.send('stream-window-updated', update)
 }
 
 export function returnStreamToApp(id: string): void {

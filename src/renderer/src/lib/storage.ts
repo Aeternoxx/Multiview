@@ -1,5 +1,4 @@
 import type { AudioState, Stream } from '@shared/types'
-import type { IceConfig } from './ice'
 import { MIN_TILE_HEIGHT, MIN_TILE_WIDTH } from './tiles'
 
 export type TileSize = { width: number; height: number }
@@ -111,11 +110,6 @@ export function parseLanguage(raw: string | null): 'FR' | 'EN' {
 
   const value = raw.startsWith('"') ? (parseJson(raw) as unknown) : raw
   return value === 'EN' ? 'EN' : 'FR'
-}
-
-export function parseIceConfigValue(raw: string | null): Partial<IceConfig> | null {
-  const parsed = parseJson(raw)
-  return isRecord(parsed) ? (parsed as Partial<IceConfig>) : null
 }
 
 export function readJson<T>(key: string, parse: (raw: string | null) => T, fallback: T): T {

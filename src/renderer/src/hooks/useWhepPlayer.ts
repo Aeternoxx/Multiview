@@ -225,35 +225,47 @@ export function useWhepPlayer({
       session = null
       if (previous) void previous.close()
 
-      const next = new WhepSession({
-        iceServers: iceRef.current,
-        onStatus: (value) => {
-          if (cancelled || finished) return
+      let next: WhepSession
 
-          if (value === 'live') endRecovery()
-          setStatus(value)
-        },
-        onTrack: (stream) => {
-          if (!videoElement) return
+      try {
+        next = new WhepSession({
+          iceServers: iceRef.current,
+          onStatus: (value) => {
+            if (cancelled || finished) return
 
-          if (videoElement.srcObject !== stream) videoElement.srcObject = stream
-          void videoElement.play().catch(() => undefined)
-        },
-        onDrop: () => {
-          if (cancelled || finished) return
-          // The session may already have been replaced by a retry.
-          if (session !== next) return
+            setStatus(value)
+          },
+          onTrack: (stream) => {
+            if (!videoElement) return
 
-          session = null
-          void next.close()
-          stopStats()
-          stopTuning()
-          scheduleRetry()
-        },
-        onError: (value) => {
-          if (!cancelled && !finished) setError(value)
-        }
-      })
+            if (videoElement.srcObject !== stream) videoElement.srcObject = stream
+            void videoElement.play().catch(() => undefined)
+          },
+          onDrop: () => {
+            if (cancelled || finished) return
+            // The session may already have been replaced by a retry.
+            if (session !== next) return
+
+            session = null
+            void next.close()
+            stopStats()
+            stopTuning()
+            scheduleRetry()
+          },
+          onError: (value) => {
+            if (!cancelled && !finished) setError(value)
+          }
+        })
+      } catch (failure) {
+        // Invalid STUN/TURN settings make the RTCPeerConnection constructor
+        // throw: surface it as a normal failure instead of an unhandled
+        // rejection, and let the retry window give a way back.
+        if (cancelled || finished) return
+
+        setError(toWhepError(failure))
+        scheduleRetry()
+        return
+      }
 
       session = next
 
@@ -285,11 +297,23 @@ export function useWhepPlayer({
       }
     }
 
+    // Recovery ends only once a frame is actually decoded: a connected
+    // transport alone must not cancel the reconnection window, or a session
+    // that never delivers media would stay stuck without a way back.
+    const handleMediaFlowing = (): void => {
+      if (cancelled || finished) return
+      endRecovery()
+    }
+
+    videoElement?.addEventListener('loadeddata', handleMediaFlowing)
+
     beginRecovery()
     void connect()
 
     return () => {
       cancelled = true
+
+      videoElement?.removeEventListener('loadeddata', handleMediaFlowing)
 
       if (retryTimer) clearTimeout(retryTimer)
       clearDeadline()

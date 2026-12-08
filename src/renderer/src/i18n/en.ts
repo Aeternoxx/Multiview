@@ -77,9 +77,6 @@ export const en: Record<keyof typeof fr, string> = {
   'stream.resize': 'Resize {name}',
   'stream.resizeHint': 'Resize while preserving video aspect ratio',
   'stream.stats': 'Statistics',
-  'stream.offlineHint':
-    'No stream detected on this server. Playback will be available as soon as the stream goes live.',
-  'stream.startUnavailable': 'Stream unavailable — playback disabled',
   'stream.retry': 'Retry',
   'stream.detached.title': 'Stream in a floating window',
   'stream.detached.return': 'Return to app',
@@ -120,7 +117,6 @@ export const en: Record<keyof typeof fr, string> = {
   'settings.notice.imported': '{count} stream(s) imported.',
   'settings.notice.importSkipped': '{count} entr(y/ies) skipped.',
   'settings.notice.importFailed': 'No stream imported.',
-  'footer.language': 'Language',
   'footer.update': 'Update {version} available',
   'footer.updateHint': 'The update downloads in the background',
   'footer.updateDownloading': 'Downloading version {version} ({percent}%)',

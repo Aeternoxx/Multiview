@@ -1,5 +1,4 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { electronAPI } from '@electron-toolkit/preload'
 import type { MultiviewApi } from '../shared/api'
 
 function subscribe<T>(channel: string, callback: (payload: T) => void): () => void {
@@ -19,6 +18,7 @@ const api: MultiviewApi = {
   setStreamWindowPinned: (id, pinned) => ipcRenderer.invoke('set-stream-window-pinned', id, pinned),
   toggleStreamWindowFullscreen: (id) => ipcRenderer.invoke('toggle-stream-window-fullscreen', id),
   updateStreamAudio: (id, audio) => ipcRenderer.invoke('update-stream-audio', id, audio),
+  updateStreamWindow: (update) => ipcRenderer.invoke('update-stream-window', update),
   forgetStreamLayout: (id) => ipcRenderer.invoke('forget-stream-layout', id),
   resetWindowLayout: () => ipcRenderer.invoke('reset-window-layout'),
   exportStreams: (streams) => ipcRenderer.invoke('export-streams', streams),
@@ -30,6 +30,7 @@ const api: MultiviewApi = {
   onStreamWindowClosed: (callback) => subscribe('stream-window-closed', callback),
   onStreamWindowReturned: (callback) => subscribe('stream-window-returned', callback),
   onStreamAudioUpdated: (callback) => subscribe('stream-audio-updated', callback),
+  onStreamWindowUpdated: (callback) => subscribe('stream-window-updated', callback),
   onStreamWindowHover: (callback) => subscribe('stream-window-hover', callback),
   onStreamWindowFullscreen: (callback) => subscribe('stream-window-fullscreen', callback),
   onStreamWindowPointerMode: (callback) => subscribe('stream-window-pointer-mode', callback)
@@ -37,14 +38,11 @@ const api: MultiviewApi = {
 
 if (process.contextIsolated) {
   try {
-    contextBridge.exposeInMainWorld('electron', electronAPI)
     contextBridge.exposeInMainWorld('api', api)
   } catch (error) {
     console.error(error)
   }
 } else {
-  // @ts-ignore (define in dts)
-  window.electron = electronAPI
   // @ts-ignore (define in dts)
   window.api = api
 }
