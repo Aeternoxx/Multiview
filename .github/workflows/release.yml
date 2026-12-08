@@ -88,5 +88,5 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $old = gh api "repos/${{ github.repository }}/releases?per_page=100" --jq '[.[] | select(!.draft and !.prerelease)][3:] | .[].tag_name'
+          $old = gh api "repos/${{ github.repository }}/releases?per_page=100" --jq '[.[] | select((.draft or .prerelease) | not)][3:] | .[].tag_name'
           foreach ($tag in $old) { gh release delete $tag --yes }
