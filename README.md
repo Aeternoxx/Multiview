@@ -75,7 +75,7 @@ Sont réécrits automatiquement, sans toucher au code à la publication d'une re
 
 Si l'API est indisponible (hors ligne, bloqueur, quota 60 requêtes/heure/IP), le texte
 écrit dans `index.html` reste affiché : c'est le repli, à garder juste au moment de la
-publication. Le chercher avec `1.3.3` dans `index.html`.
+publication. Le chercher avec `1.3.4` dans `index.html`.
 
 Le bouton du hero pointe en dur vers `…/releases/latest` : il ne peut pas casser.
 Celui du bas de page ne pointe vers l'asset précis que grâce au JavaScript.
